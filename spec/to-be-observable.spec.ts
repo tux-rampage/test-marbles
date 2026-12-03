@@ -152,6 +152,26 @@ describe('toBeObservable matcher test', () => {
     })
   );
 
+  it(
+    'Should work with hot observables an subscription marbles',
+    marbleTest(() => {
+      const source = hot('   --a---b|');
+      const expected = cold('--a');
+
+      expect(source).toBeObservable(expected, '^---!');
+    })
+  );
+
+  it(
+    'Should immediately fail when the value is not an observable',
+    marbleTest(() => {
+      const source = {};
+      const expected = cold('--a');
+
+      expect(source).not.toBeObservable(expected);
+    })
+  );
+
   // TODO: uncomment once .not.toBeObservable works
   // it('Should fail on different errors', () => {
   //   expect(cold('#', {}, 'A')).not.toBeObservable(cold('#', {}, 'B'))

@@ -4,11 +4,11 @@ import { SubscriptionLog } from '../rxjs/types';
 
 import { Scheduler } from './scheduler';
 
-export class ColdObservable extends Observable<any> {
+export class ColdObservable<T = any> extends Observable<T> {
   source: ReturnType<TestScheduler['createColdObservable']>;
   constructor(
     public marbles: string,
-    public values?: Record<string, any>,
+    public values?: Record<string, T>,
     public error?: any
   ) {
     super();
