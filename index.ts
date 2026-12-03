@@ -2,34 +2,35 @@ import { ColdObservable } from './src/rxjs/cold-observable';
 import { HotObservable } from './src/rxjs/hot-observable';
 import { Scheduler } from './src/rxjs/scheduler';
 import { stripAlignmentChars } from './src/rxjs/strip-alignment-chars';
-import { Subscription } from 'rxjs';
+import { Subscription, Observable, isObservable } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { Mutex } from 'async-mutex';
 
-export type ObservableWithSubscriptions = ColdObservable | HotObservable;
+export type ObservableWithSubscriptions<T = any> = ColdObservable<T> | HotObservable<T>;
+export type ExpectedObservable<T> =
+  T extends Observable<infer U> ? ObservableWithSubscriptions<U> : ObservableWithSubscriptions;
 
 export { Scheduler } from './src/rxjs/scheduler';
+
+const isTestObservable = (value: any): value is ObservableWithSubscriptions =>
+  value instanceof HotObservable || value instanceof ColdObservable;
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace jest {
-    interface Matchers<R extends void | Promise<void>> {
-      toBeObservable(observable: ObservableWithSubscriptions): R;
-
+    interface Matchers<R extends void | Promise<void>, T> {
+      toBeObservable(observable: ExpectedObservable<T>, subscription?: string | null): R;
       toHaveSubscriptions(marbles: string | string[]): R;
-
       toHaveNoSubscriptions(): R;
-
       toBeMarble(marble: string): R;
-
       toSatisfyOnFlush(func: () => void): R;
     }
   }
 }
 
 declare module 'expect' {
-  interface Matchers<R extends void | Promise<void>> {
-    toBeObservable(observable: ObservableWithSubscriptions): R;
+  interface Matchers<R extends void | Promise<void>, T> {
+    toBeObservable(observable: ExpectedObservable<T>, subscription?: string | null): R;
     toHaveSubscriptions(marbles: string | string[]): R;
     toHaveNoSubscriptions(): R;
     toBeMarble(marble: string): R;
@@ -37,11 +38,15 @@ declare module 'expect' {
   }
 }
 
-export function hot(marbles: string, values?: object, error?: object): HotObservable {
+export function hot<T>(marbles: string, values: Record<string, T>, error?: object): HotObservable<T>;
+export function hot(marbles: string, values?: undefined, error?: object): HotObservable<string>;
+export function hot<T>(marbles: string, values?: Record<string, T>, error?: object): HotObservable<T> {
   return new HotObservable(stripAlignmentChars(marbles), values, error);
 }
 
-export function cold(marbles: string, values?: object, error?: object): ColdObservable {
+export function cold<T>(marbles: string, values: Record<string, T>, error?: object): ColdObservable<T>;
+export function cold(marbles: string, values?: undefined, error?: object): ColdObservable<string>;
+export function cold<T>(marbles: string, values?: Record<string, T>, error?: object): ColdObservable<T> {
   return new ColdObservable(stripAlignmentChars(marbles), values, error);
 }
 
@@ -53,40 +58,73 @@ export function schedule(work: () => void, delay: number): Subscription {
   return Scheduler.get().schedule(work, delay);
 }
 
-const dummyResult = {
+const dummyResult = () => ({
   message: () => '',
   pass: true,
-};
+});
+
+const failNoObservable = (actual: any) => ({
+  message: () => `expected ${typeof actual} to be an observable`,
+  pass: false,
+});
+
+const failNoTestObservable = (actual: any) => ({
+  message: () => `expected ${typeof actual} to be a hot or cold observable`,
+  pass: false,
+});
 
 expect.extend({
   toHaveSubscriptions(actual: ObservableWithSubscriptions, marbles: string | string[]) {
+    if (!isTestObservable(actual)) {
+      return failNoTestObservable(actual);
+    }
+
     const sanitizedMarbles = Array.isArray(marbles) ? marbles.map(stripAlignmentChars) : stripAlignmentChars(marbles);
     Scheduler.get().expectSubscriptions(actual.getSubscriptions()).toBe(sanitizedMarbles);
-    return dummyResult;
+    return dummyResult();
   },
 
   toHaveNoSubscriptions(actual: ObservableWithSubscriptions) {
+    if (!isTestObservable(actual)) {
+      return failNoTestObservable(actual);
+    }
+
     Scheduler.get().expectSubscriptions(actual.getSubscriptions()).toBe([]);
-    return dummyResult;
+    return dummyResult();
   },
 
-  toBeObservable(actual, expected: ObservableWithSubscriptions) {
-    Scheduler.get().expectObservable(actual).toBe(expected.marbles, expected.values, expected.error);
-    return dummyResult;
+  toBeObservable(actual, expected: ObservableWithSubscriptions, subscription?: string | null) {
+    if (!isObservable(actual)) {
+      return failNoObservable(actual);
+    }
+
+    Scheduler.get()
+      .expectObservable(actual, typeof subscription === 'string' ? stripAlignmentChars(subscription) : subscription)
+      .toBe(expected.marbles, expected.values, expected.error);
+
+    return dummyResult();
   },
 
-  toBeMarble(actual: ObservableWithSubscriptions, marbles: string) {
+  toBeMarble(actual: Observable<string>, marbles: string) {
+    if (!isObservable(actual)) {
+      return failNoObservable(actual);
+    }
+
     Scheduler.get().expectObservable(actual).toBe(stripAlignmentChars(marbles));
-    return dummyResult;
+    return dummyResult();
   },
 
-  toSatisfyOnFlush(actual: ObservableWithSubscriptions, func: () => void) {
+  toSatisfyOnFlush(actual: any, func: () => void) {
+    if (!isObservable(actual)) {
+      return failNoObservable(actual);
+    }
+
     Scheduler.get().expectObservable(actual);
     // tslint:disable:no-string-literal
     const flushTests = Scheduler.get()['flushTests'];
     flushTests[flushTests.length - 1].ready = true;
     onFlush.push(func);
-    return dummyResult;
+    return dummyResult();
   },
 });
 
@@ -112,9 +150,9 @@ export function marbleTest<T>(test: () => T): () => Promise<T> {
         return test();
       });
 
-      while (onFlush.length > 0) {
-        onFlush.shift()?.();
-      }
+      onFlush.forEach((postFlush) => postFlush());
+      onFlush.splice(0);
+
       Scheduler.reset();
 
       return result;
