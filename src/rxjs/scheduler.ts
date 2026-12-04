@@ -1,8 +1,9 @@
 import { Observable } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
+import { ExpectationResult } from '../internal-matchers';
 
 import { assertDeepEqual } from './assert-deep-equal';
-import { TestMessages } from './types';
+import { FlushableTest, TestMessages } from './types';
 
 export class Scheduler {
   public static instance: Scheduler | null;
@@ -19,7 +20,13 @@ export class Scheduler {
   }
 
   public static init(): void {
-    Scheduler.instance = new Scheduler(new TestScheduler(assertDeepEqual));
+    const scheduler = new TestScheduler(
+      assertDeepEqual((): FlushableTest[] => {
+        return scheduler['flushTests'];
+      })
+    );
+
+    Scheduler.instance = new Scheduler(scheduler);
   }
 
   public static get(): TestScheduler {
@@ -28,6 +35,11 @@ export class Scheduler {
     }
 
     throw new Error('Scheduler is not initialized');
+  }
+
+  public static getPendingTests(): FlushableTest[] {
+    const scheduler = Scheduler.get();
+    return scheduler['flushTests'];
   }
 
   public static reset(): void {

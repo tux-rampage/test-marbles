@@ -9,6 +9,10 @@ export interface ExpectationResult {
   meta?: object;
 }
 
+function isSubscriptionLogArray(value: any[]): value is SubscriptionLog[] {
+  return value.length === 0 || value[0].subscribedFrame !== undefined;
+}
+
 function canMarblize(...messages: TestMessages[]) {
   return messages.every(isMessagesMarblizable);
 }
@@ -67,8 +71,19 @@ const customTestMatchers = {
     return { message, pass };
   },
 
-  toBeSubscriptions(actual: SubscriptionLog[], expected: SubscriptionLog[]): ExpectationResult {
+  toBeSubscriptions(actual: any[], expected: SubscriptionLog[]): ExpectationResult {
     const state = expect.getState();
+
+    if (!isSubscriptionLogArray(actual)) {
+      return {
+        message: () =>
+          state.utils.matcherHint('.toBeSubscriptions') +
+          '\n\n' +
+          `Expected subscription points, but got:\n` +
+          `  ${state.utils.printReceived(actual)}`,
+        pass: false,
+      };
+    }
 
     const actualMarbleArray = Marblizer.marblizeSubscriptions(actual);
     const expectedMarbleArray = Marblizer.marblizeSubscriptions(expected);
