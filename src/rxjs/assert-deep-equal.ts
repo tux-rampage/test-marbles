@@ -1,6 +1,6 @@
 import { TestMessages, SubscriptionLog } from './types';
 
-import '../jest/custom-matchers';
+import {match} from '../internal-matchers';
 
 export type MessageOrSubscription = TestMessages | SubscriptionLog[];
 
@@ -21,6 +21,7 @@ function actualIsSubscriptionsAndExpectedIsEmpty(
   return expected.length === 0 && actual.length !== 0 && (actual[0] as any).subscribedFrame !== undefined;
 }
 
+//TODO: Refactor to deferred
 export function assertDeepEqual(actual: MessageOrSubscription, expected: MessageOrSubscription) {
   if (!expected) return;
   if (actualIsSubscriptionsAndExpectedIsEmpty(actual, expected)) {

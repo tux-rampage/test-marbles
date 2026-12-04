@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { Marblizer } from '../src/marblizer';
-import { customTestMatchers } from '../src/jest/custom-matchers';
+import { customTestMatchers } from '../src/jest/internal-matchers';
 
 const marblizeSubscriptionsMock = vi.fn(),
   marblizeMock = vi.fn();

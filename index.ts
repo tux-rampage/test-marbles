@@ -15,20 +15,7 @@ export { Scheduler } from './src/rxjs/scheduler';
 const isTestObservable = (value: any): value is ObservableWithSubscriptions =>
   value instanceof HotObservable || value instanceof ColdObservable;
 
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace jest {
-    interface Matchers<R extends void | Promise<void>, T> {
-      toBeObservable(observable: ExpectedObservable<T>, subscription?: string | null): R;
-      toHaveSubscriptions(marbles: string | string[]): R;
-      toHaveNoSubscriptions(): R;
-      toBeMarble(marble: string): R;
-      toSatisfyOnFlush(func: () => void): R;
-    }
-  }
-}
-
-declare module 'expect' {
+declare module 'vitest' {
   interface Matchers<R extends void | Promise<void>, T> {
     toBeObservable(observable: ExpectedObservable<T>, subscription?: string | null): R;
     toHaveSubscriptions(marbles: string | string[]): R;

@@ -1,21 +1,25 @@
 # RxJS Marbles Testing Helpers
 
-A set of helper functions and matchers for RxJs marble testing in frameworks like Jest and Vitest.
+A set of helper functions and matchers for RxJs marble testing in Vitest.
 This library will help you to test your reactive code in easy and clear way.
 
 This library was forked from the excellent [jest-marbles](https://github.com/meltedspark/jest-marbles).
 Thanks to the original author for the great work!
 
-The difference of this library is, that it will require to wrap your test function with `marbleTest()`. The jest
-version uses global beforeEach and afterEach hooks which may cause race conditions in vitest. This library does not
-register any global hooks.
+Initially the difference of this library was, that it will require to wrap your
+test function with `marbleTest()` (`jest-marbles`  added this feature as well).
+The jest version uses global beforeEach and afterEach hooks which may cause
+race conditions in vitest. This library does not register any global hooks.
+Additionally, it uses a mutex to ensure the TestScheduler's global state is
+not polluted by parallel tests.
+
 
 # Features
  - Typescript
  - Marblized error messages
 
 # Prerequisites
- - Jest
+ - Vitest
  - RxJs 7
  - Familiarity with [marbles syntax](https://github.com/ReactiveX/rxjs/blob/master/doc/writing-marble-tests.md)
 
@@ -159,6 +163,7 @@ Allows you to assert on certain side effects/conditions that should be satisfied
 ```
 
 ## schedule
+
 Allows you to schedule task on specified frame
 ```js
   it('should verify subject values', marbleTest(() => {

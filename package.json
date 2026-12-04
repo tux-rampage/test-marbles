@@ -1,7 +1,7 @@
 {
   "name": "@tuxrampage/test-marbles",
-  "version": "1.1.0",
-  "description": "Marble testing helpers library for RxJs and Jest/Vitest",
+  "version": "2.0.0",
+  "description": "Marble testing helpers library for RxJs with Vitest",
   "main": "dist/umd/jest-marbles.js",
   "module": "dist/lib/index.js",
   "es2015": "dist/lib-esm/index.js",
@@ -10,13 +10,17 @@
     "type": "git",
     "url": "https://github.com/tux-rampage/test-marbles"
   },
+  "funding": {
+    "type": "patreon",
+    "url": "https://patreon.com/tuxrampage"
+  },
   "author": "Axel Helmert",
   "license": "MIT",
   "engines": {
     "node": ">=22"
   },
   "keywords": [
-    "jest",
+    "vitest",
     "marbles",
     "marble",
     "testing",
@@ -45,32 +49,27 @@
       "eslint --fix"
     ]
   },
-  "jest": {
-    "preset": "ts-jest",
-    "testRegex": "/spec/.*\\.(ts|tsx|js)$"
-  },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^24.12.0",
     "@typescript-eslint/eslint-plugin": "^8.57.1",
     "@typescript-eslint/parser": "^8.57.1",
-    "@vitest/coverage-v8": "^4.1.0",
-    "async-mutex": "^0.5.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.0.3",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.5",
-    "jest": "^30.3.0",
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.1",
     "rxjs": "^7.8.2",
     "shx": "^0.3.2",
-    "ts-jest": "^29.4.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "8.57.1",
-    "vitest": "^4.1.0"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "rxjs": "^7.0.0"
+  },
+  "dependencies": {
+    "async-mutex": "0.5.0"
   }
 }

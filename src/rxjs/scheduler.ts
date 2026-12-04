@@ -1,20 +1,32 @@
 import { Observable } from 'rxjs';
-import { TestMessages } from './types';
 import { TestScheduler } from 'rxjs/testing';
 
 import { assertDeepEqual } from './assert-deep-equal';
+import { TestMessages } from './types';
 
 export class Scheduler {
-  public static instance: TestScheduler | null;
+  public static instance: Scheduler | null;
+
+  private constructor(private scheduler: TestScheduler) {
+    const origFlush = scheduler.flush;
+    const afterFlush = () => {};
+
+    // This is a dirty workaround for deferring tests async and make them occur in the actually calling expect
+    scheduler.flush = function () {
+      origFlush.apply(this);
+      afterFlush();
+    };
+  }
 
   public static init(): void {
-    Scheduler.instance = new TestScheduler(assertDeepEqual);
+    Scheduler.instance = new Scheduler(new TestScheduler(assertDeepEqual));
   }
 
   public static get(): TestScheduler {
     if (Scheduler.instance) {
-      return Scheduler.instance;
+      return Scheduler.instance.scheduler;
     }
+
     throw new Error('Scheduler is not initialized');
   }
 

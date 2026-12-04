@@ -1,5 +1,13 @@
-import { TestMessages, SubscriptionLog } from '../rxjs/types';
-import { Marblizer } from '../marblizer';
+import { Marblizer } from './marblizer';
+import { SubscriptionLog, TestMessages } from './rxjs/types';
+
+export interface ExpectationResult {
+  pass: boolean;
+  message: () => string;
+  actual?: any;
+  expected?: any;
+  meta?: object;
+}
 
 function canMarblize(...messages: TestMessages[]) {
   return messages.every(isMessagesMarblizable);
@@ -20,35 +28,38 @@ function isCharacter(value: any): boolean {
   );
 }
 
-export const customTestMatchers: jest.ExpectExtendMap = {
-  toBeNotifications(actual: TestMessages, expected: TestMessages) {
+const customTestMatchers = {
+  toBeNotifications(actual: TestMessages, expected: TestMessages): ExpectationResult {
+    const state = expect.getState();
+    const utils = state.utils;
+
     let actualMarble: string | TestMessages = actual;
     let expectedMarble: string | TestMessages = expected;
     if (canMarblize(actual, expected)) {
       actualMarble = Marblizer.marblize(actual);
       expectedMarble = Marblizer.marblize(expected);
     }
-    const pass = this.equals(actualMarble, expectedMarble);
+    const pass = state.equals(actualMarble, expectedMarble);
 
     const message = pass
       ? () =>
-          this.utils.matcherHint('.not.toBeNotifications') +
+          utils.matcherHint('.not.toBeNotifications') +
           '\n\n' +
           `Expected notifications to not be:\n` +
-          `  ${this.utils.printExpected(expectedMarble)}\n` +
+          `  ${utils.printExpected(expectedMarble)}\n` +
           `But got:\n` +
-          `  ${this.utils.printReceived(actualMarble)}`
+          `  ${utils.printReceived(actualMarble)}`
       : () => {
-          const diffString = this.utils.diff(expectedMarble, actualMarble, {
+          const diffString = utils.diff(expectedMarble, actualMarble, {
             expand: true,
           });
           return (
-            this.utils.matcherHint('.toBeNotifications') +
+            utils.matcherHint('.toBeNotifications') +
             '\n\n' +
             `Expected notifications to be:\n` +
-            `  ${this.utils.printExpected(expectedMarble)}\n` +
+            `  ${utils.printExpected(expectedMarble)}\n` +
             `But got:\n` +
-            `  ${this.utils.printReceived(actualMarble)}` +
+            `  ${utils.printReceived(actualMarble)}` +
             (diffString ? `\n\nDifference:\n\n${diffString}` : '')
           );
         };
@@ -56,30 +67,32 @@ export const customTestMatchers: jest.ExpectExtendMap = {
     return { message, pass };
   },
 
-  toBeSubscriptions(actual: SubscriptionLog[], expected: SubscriptionLog[]) {
+  toBeSubscriptions(actual: SubscriptionLog[], expected: SubscriptionLog[]): ExpectationResult {
+    const state = expect.getState();
+
     const actualMarbleArray = Marblizer.marblizeSubscriptions(actual);
     const expectedMarbleArray = Marblizer.marblizeSubscriptions(expected);
 
     const pass = subscriptionsPass(actualMarbleArray, expectedMarbleArray);
     const message = pass
       ? () =>
-          this.utils.matcherHint('.not.toHaveSubscriptions') +
+          state.utils.matcherHint('.not.toHaveSubscriptions') +
           '\n\n' +
           `Expected observable to not have the following subscription points:\n` +
-          `  ${this.utils.printExpected(expectedMarbleArray)}\n` +
+          `  ${state.utils.printExpected(expectedMarbleArray)}\n` +
           `But got:\n` +
-          `  ${this.utils.printReceived(actualMarbleArray)}`
+          `  ${state.utils.printReceived(actualMarbleArray)}`
       : () => {
-          const diffString = this.utils.diff(expectedMarbleArray, actualMarbleArray, {
+          const diffString = state.utils.diff(expectedMarbleArray, actualMarbleArray, {
             expand: true,
           });
           return (
-            this.utils.matcherHint('.toHaveSubscriptions') +
+            state.utils.matcherHint('.toHaveSubscriptions') +
             '\n\n' +
             `Expected observable to have the following subscription points:\n` +
-            `  ${this.utils.printExpected(expectedMarbleArray)}\n` +
+            `  ${state.utils.printExpected(expectedMarbleArray)}\n` +
             `But got:\n` +
-            `  ${this.utils.printReceived(actualMarbleArray)}` +
+            `  ${state.utils.printReceived(actualMarbleArray)}` +
             (diffString ? `\n\nDifference:\n\n${diffString}` : '')
           );
         };
@@ -87,7 +100,9 @@ export const customTestMatchers: jest.ExpectExtendMap = {
     return { message, pass };
   },
 
-  toHaveEmptySubscriptions(actual: SubscriptionLog[] | undefined) {
+  toHaveEmptySubscriptions(actual: SubscriptionLog[] | undefined): ExpectationResult {
+    const state = expect.getState();
+
     const pass = !(actual && actual.length > 0);
     let marbles: string[];
     if (actual && actual.length > 0) {
@@ -95,16 +110,16 @@ export const customTestMatchers: jest.ExpectExtendMap = {
     }
     const message = pass
       ? () =>
-          this.utils.matcherHint('.not.toHaveNoSubscriptions') +
+          state.utils.matcherHint('.not.toHaveNoSubscriptions') +
           '\n\n' +
           `Expected observable to have at least one subscription point, but got nothing` +
-          this.utils.printReceived('')
+          state.utils.printReceived('')
       : () =>
-          this.utils.matcherHint('.toHaveNoSubscriptions') +
+          state.utils.matcherHint('.toHaveNoSubscriptions') +
           '\n\n' +
           `Expected observable to have no subscription points\n` +
           `But got:\n` +
-          `  ${this.utils.printReceived(marbles)}\n\n`;
+          `  ${state.utils.printReceived(marbles)}\n\n`;
     return { message, pass };
   },
 };
@@ -123,17 +138,21 @@ function subscriptionsPass(actualMarbleArray: string[], expectedMarbleArray: str
   return pass;
 }
 
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace jest {
-    interface Matchers<R extends void | Promise<void>> {
-      toBeNotifications(notifications: TestMessages): R;
+type CustomTestMatchers = typeof customTestMatchers;
+export type MatchersFor<T> = {
+  [K in keyof CustomTestMatchers]: CustomTestMatchers[K] extends (v: T, ...args: infer Args) => ExpectationResult
+    ? (...args: Args) => ExpectationResult
+    : never;
+};
 
-      toBeSubscriptions(subscriptions: SubscriptionLog[]): R;
-
-      toHaveEmptySubscriptions(): R;
-    }
-  }
+export function match<T>(value: T): MatchersFor<T> {
+  return Object.entries(customTestMatchers).reduce(
+    (result, [key, matcher]: [string, (...args: any[]) => ExpectationResult]): MatchersFor<T> => {
+      return {
+        ...result,
+        [key]: (...args: any[]) => matcher(value, ...args),
+      };
+    },
+    {} as MatchersFor<T>
+  );
 }
-
-expect.extend(customTestMatchers);
