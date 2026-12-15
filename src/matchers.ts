@@ -91,7 +91,16 @@ const createMessageBuilder =
           ? `Expected observable not to match\nUnexpected: ${expected}\nReceived:   ${received}`
           : `Expected observable to match\nExpected: ${expected}\nReceived: ${received}`;
         break;
-      // TODO: Add remaining messages
+      case 'toBeSubscriptions':
+        message = isNot
+          ? `Expected observable not have subscriptions\nUnexpected: ${expected}\nReceived:   ${received}`
+          : `Expected observable to have subscriptions\nExpected: ${expected}\nReceived: ${received}`;
+        break;
+      case 'toHaveEmptySubscriptions':
+        message = isNot
+          ? `Expected observable to have subscriptions, but received none.`
+          : `Expected observable have no subscriptions\nReceived: ${received}`;
+        break;
     }
 
     return `${prefix}\n\n${message}`;
@@ -115,7 +124,7 @@ expect.extend({
     }
 
     Scheduler.get().expectSubscriptions(actual.getSubscriptions()).toBe([]);
-    return deferResult();
+    return deferResult(createMessageBuilder('toHaveNoSubscriptions', this));
   },
 
   toBeObservable(actual, expected: ObservableWithSubscriptions, subscription?: string | null) {
@@ -127,7 +136,7 @@ expect.extend({
       .expectObservable(actual, typeof subscription === 'string' ? stripAlignmentChars(subscription) : subscription)
       .toBe(expected.marbles, expected.values, expected.error);
 
-    return deferResult();
+    return deferResult(createMessageBuilder('toBeObservable', this));
   },
 
   toBeMarble(actual: Observable<string>, marbles: string) {
@@ -136,7 +145,7 @@ expect.extend({
     }
 
     Scheduler.get().expectObservable(actual).toBe(stripAlignmentChars(marbles));
-    return deferResult();
+    return deferResult(createMessageBuilder('toBeMarble', this));
   },
 
   toSatisfyOnFlush(actual: any, func: () => void | Promise<void>) {
@@ -150,9 +159,10 @@ expect.extend({
       sub = actual.subscribe(() => {});
     }, 0);
 
-    const deferred = createDeferredResult();
+    const deferred = createDeferredResult(createMessageBuilder('toSatisfyOnFlush', this));
     const asyncFunc = async () => await func();
 
+    // FIXME: Build correct Promise
     Scheduler.addOnFlush(() => {
       asyncFunc()
         .then(() => deferred.resolve({ pass: true, message: () => '' }))
