@@ -1,6 +1,7 @@
 import { delay, merge, Subject, switchMap, timer } from 'rxjs';
 import { concat, mapTo } from 'rxjs/operators';
-import { cold, hot, marbleTest, schedule, Scheduler, time } from '../index';
+import { marbleTest, schedule, Scheduler, time } from '../index';
+import { cold, hot } from '../src/observables';
 
 describe('toBeObservable matcher test', () => {
   it(

@@ -1,4 +1,4 @@
-import { cold, marbleTest } from '../index';
+import { marbleTest, cold } from '../index';
 import { tap } from 'rxjs/operators';
 
 describe('toSatisfyOnFlush', () => {

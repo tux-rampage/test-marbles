@@ -1,3 +1,4 @@
+import { equals } from '@vitest/expect';
 import { Marblizer } from './marblizer';
 import { SubscriptionLog, TestMessages } from './rxjs/types';
 
@@ -7,6 +8,13 @@ export interface ExpectationResult {
   actual?: any;
   expected?: any;
   meta?: object;
+}
+
+export interface MatcherResult {
+  pass: boolean;
+  type: keyof CustomTestMatchers | 'isSubscriptionLogArray';
+  actual?: any;
+  expected?: any;
 }
 
 function isSubscriptionLogArray(value: any[]): value is SubscriptionLog[] {
@@ -33,55 +41,30 @@ function isCharacter(value: any): boolean {
 }
 
 const customTestMatchers = {
-  toBeNotifications(actual: TestMessages, expected: TestMessages): ExpectationResult {
-    const state = expect.getState();
-    const utils = state.utils;
-
+  toBeNotifications(actual: TestMessages, expected: TestMessages): MatcherResult {
     let actualMarble: string | TestMessages = actual;
     let expectedMarble: string | TestMessages = expected;
     if (canMarblize(actual, expected)) {
       actualMarble = Marblizer.marblize(actual);
       expectedMarble = Marblizer.marblize(expected);
     }
-    const pass = state.equals(actualMarble, expectedMarble);
 
-    const message = pass
-      ? () =>
-          utils.matcherHint('.not.toBeNotifications') +
-          '\n\n' +
-          `Expected notifications to not be:\n` +
-          `  ${utils.printExpected(expectedMarble)}\n` +
-          `But got:\n` +
-          `  ${utils.printReceived(actualMarble)}`
-      : () => {
-          const diffString = utils.diff(expectedMarble, actualMarble, {
-            expand: true,
-          });
-          return (
-            utils.matcherHint('.toBeNotifications') +
-            '\n\n' +
-            `Expected notifications to be:\n` +
-            `  ${utils.printExpected(expectedMarble)}\n` +
-            `But got:\n` +
-            `  ${utils.printReceived(actualMarble)}` +
-            (diffString ? `\n\nDifference:\n\n${diffString}` : '')
-          );
-        };
+    const pass = equals(actualMarble, expectedMarble);
 
-    return { message, pass };
+    return {
+      pass,
+      type: 'toBeNotifications',
+      actual: actualMarble,
+      expected: expectedMarble,
+    };
   },
 
-  toBeSubscriptions(actual: any[], expected: SubscriptionLog[]): ExpectationResult {
-    const state = expect.getState();
-
+  toBeSubscriptions(actual: any[], expected: SubscriptionLog[]): MatcherResult {
     if (!isSubscriptionLogArray(actual)) {
       return {
-        message: () =>
-          state.utils.matcherHint('.toBeSubscriptions') +
-          '\n\n' +
-          `Expected subscription points, but got:\n` +
-          `  ${state.utils.printReceived(actual)}`,
         pass: false,
+        type: 'isSubscriptionLogArray',
+        actual,
       };
     }
 
@@ -89,53 +72,29 @@ const customTestMatchers = {
     const expectedMarbleArray = Marblizer.marblizeSubscriptions(expected);
 
     const pass = subscriptionsPass(actualMarbleArray, expectedMarbleArray);
-    const message = pass
-      ? () =>
-          state.utils.matcherHint('.not.toHaveSubscriptions') +
-          '\n\n' +
-          `Expected observable to not have the following subscription points:\n` +
-          `  ${state.utils.printExpected(expectedMarbleArray)}\n` +
-          `But got:\n` +
-          `  ${state.utils.printReceived(actualMarbleArray)}`
-      : () => {
-          const diffString = state.utils.diff(expectedMarbleArray, actualMarbleArray, {
-            expand: true,
-          });
-          return (
-            state.utils.matcherHint('.toHaveSubscriptions') +
-            '\n\n' +
-            `Expected observable to have the following subscription points:\n` +
-            `  ${state.utils.printExpected(expectedMarbleArray)}\n` +
-            `But got:\n` +
-            `  ${state.utils.printReceived(actualMarbleArray)}` +
-            (diffString ? `\n\nDifference:\n\n${diffString}` : '')
-          );
-        };
 
-    return { message, pass };
+    return {
+      pass,
+      type: 'toBeSubscriptions',
+      actual: actualMarbleArray,
+      expected: expectedMarbleArray,
+    };
   },
 
-  toHaveEmptySubscriptions(actual: SubscriptionLog[] | undefined): ExpectationResult {
-    const state = expect.getState();
-
+  toHaveEmptySubscriptions(actual: SubscriptionLog[] | undefined): MatcherResult {
     const pass = !(actual && actual.length > 0);
-    let marbles: string[];
+
+    let marbles: string[] = [];
+
     if (actual && actual.length > 0) {
       marbles = Marblizer.marblizeSubscriptions(actual);
     }
-    const message = pass
-      ? () =>
-          state.utils.matcherHint('.not.toHaveNoSubscriptions') +
-          '\n\n' +
-          `Expected observable to have at least one subscription point, but got nothing` +
-          state.utils.printReceived('')
-      : () =>
-          state.utils.matcherHint('.toHaveNoSubscriptions') +
-          '\n\n' +
-          `Expected observable to have no subscription points\n` +
-          `But got:\n` +
-          `  ${state.utils.printReceived(marbles)}\n\n`;
-    return { message, pass };
+
+    return {
+      pass,
+      type: 'toHaveEmptySubscriptions',
+      actual: marbles,
+    };
   },
 };
 
@@ -155,14 +114,14 @@ function subscriptionsPass(actualMarbleArray: string[], expectedMarbleArray: str
 
 type CustomTestMatchers = typeof customTestMatchers;
 export type MatchersFor<T> = {
-  [K in keyof CustomTestMatchers]: CustomTestMatchers[K] extends (v: T, ...args: infer Args) => ExpectationResult
-    ? (...args: Args) => ExpectationResult
+  [K in keyof CustomTestMatchers]: CustomTestMatchers[K] extends (v: T, ...args: infer Args) => MatcherResult
+    ? (...args: Args) => MatcherResult
     : never;
 };
 
 export function match<T>(value: T): MatchersFor<T> {
   return Object.entries(customTestMatchers).reduce(
-    (result, [key, matcher]: [string, (...args: any[]) => ExpectationResult]): MatchersFor<T> => {
+    (result, [key, matcher]: [string, (...args: any[]) => MatcherResult]): MatchersFor<T> => {
       return {
         ...result,
         [key]: (...args: any[]) => matcher(value, ...args),

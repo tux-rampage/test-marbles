@@ -1,6 +1,7 @@
-import { cold, hot, marbleTest, Scheduler, time } from '../index';
+import { marbleTest, Scheduler, time } from '../index';
 import { concat, merge, mapTo } from 'rxjs/operators';
 import { timer } from 'rxjs';
+import { cold, hot } from '../src/observables';
 
 describe('To be marble matcher', () => {
   it(

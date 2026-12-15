@@ -1,6 +1,5 @@
-import { TestMessages, SubscriptionLog, FlushableTestsProvider } from './types';
-
-import { ExpectationResult, match} from '../internal-matchers';
+import { match, MatcherResult } from '../internal-matchers';
+import { FlushableTestsProvider, SubscriptionLog, TestMessages } from './types';
 
 export type MessageOrSubscription = TestMessages | SubscriptionLog[];
 
@@ -21,8 +20,6 @@ function actualIsSubscriptionsAndExpectedIsEmpty(
   return expected.length === 0 && actual.length !== 0 && (actual[0] as any).subscribedFrame !== undefined;
 }
 
-// TODO: Refactor to deferred
-
 export function assertDeepEqual(pendingTests: FlushableTestsProvider) {
   let currentIndex = 0;
 
@@ -35,6 +32,7 @@ export function assertDeepEqual(pendingTests: FlushableTestsProvider) {
     const currentTest = readyTests[currentIndex++];
 
     if (!currentTest?.deferred) {
+      evaluateDeepEqual(actual, expected);
       return;
     }
 
@@ -46,7 +44,7 @@ export function assertDeepEqual(pendingTests: FlushableTestsProvider) {
   };
 }
 
-export function evaluateDeepEqual(actual: MessageOrSubscription, expected: MessageOrSubscription): ExpectationResult {
+export function evaluateDeepEqual(actual: MessageOrSubscription, expected: MessageOrSubscription): MatcherResult {
   if (actualIsSubscriptionsAndExpectedIsEmpty(actual, expected)) {
     return match(actual).toHaveEmptySubscriptions();
   } else if (expectedIsSubscriptionLogArray(actual, expected)) {

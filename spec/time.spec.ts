@@ -1,7 +1,8 @@
 import { map } from 'rxjs/operators';
 import { timer } from 'rxjs';
 
-import { hot, marbleTest, Scheduler, time } from '../index';
+import { marbleTest, Scheduler, time } from '../index';
+import { hot } from '../src/observables';
 
 describe('rxjs timers', () => {
   it(

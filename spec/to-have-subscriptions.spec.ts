@@ -1,5 +1,5 @@
-import { cold, hot, marbleTest } from '../index';
 import { switchAll } from 'rxjs/operators';
+import { cold, hot, marbleTest } from '../index';
 
 describe('toHaveSubscriptions matcher', () => {
   it(
