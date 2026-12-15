@@ -21,18 +21,24 @@ function actualIsSubscriptionsAndExpectedIsEmpty(
 }
 
 export function assertDeepEqual(pendingTests: FlushableTestsProvider) {
-  let currentIndex = 0;
-
   return (actual: MessageOrSubscription, expected: MessageOrSubscription) => {
     if (!expected) {
       return;
     }
 
-    const readyTests = pendingTests().filter((test) => test.ready);
-    const currentTest = readyTests[currentIndex++];
+    // rxjs passes test.actual and test.expected through as-is, so look the test up by identity.
+    // Index-based tracking breaks across multiple flushes as rxjs reassigns flushTests on each flush.
+    const currentTest = pendingTests().find(
+      (test) => test.ready && test.actual === actual && test.expected === expected
+    );
 
     if (!currentTest?.deferred) {
-      evaluateDeepEqual(actual, expected);
+      const result = evaluateDeepEqual(actual, expected);
+
+      if (!result.pass) {
+        throw new Error(formatFailure(result));
+      }
+
       return;
     }
 
@@ -42,6 +48,19 @@ export function assertDeepEqual(pendingTests: FlushableTestsProvider) {
       currentTest.deferred.reject(e);
     }
   };
+}
+
+function formatFailure({ type, actual, expected }: MatcherResult): string {
+  const received = JSON.stringify(actual);
+
+  switch (type) {
+    case 'isSubscriptionLogArray':
+      return `Expected a subscription log array, but received: ${received}`;
+    case 'toHaveEmptySubscriptions':
+      return `Expected observable to have no subscriptions\nReceived: ${received}`;
+    default:
+      return `Expected: ${JSON.stringify(expected)}\nReceived: ${received}`;
+  }
 }
 
 export function evaluateDeepEqual(actual: MessageOrSubscription, expected: MessageOrSubscription): MatcherResult {

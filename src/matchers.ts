@@ -13,6 +13,13 @@ export type ExpectedObservable<T> =
 
 type MessageBuilder = (result: MatcherResult) => string;
 
+interface Deferred<T> {
+  resolve: (value: T) => void;
+  reject: (error: any) => void;
+}
+
+const noop = () => {};
+
 const isTestObservable = (value: any): value is ObservableWithSubscriptions =>
   value instanceof HotObservable || value instanceof ColdObservable;
 
@@ -159,18 +166,42 @@ expect.extend({
       sub = actual.subscribe(() => {});
     }, 0);
 
-    const deferred = createDeferredResult(createMessageBuilder('toSatisfyOnFlush', this));
     const asyncFunc = async () => await func();
+    const deferred: Deferred<ExpectationResult> = {
+      resolve: noop,
+      reject: noop,
+    };
 
-    // FIXME: Build correct Promise
+    const promise = new Promise<ExpectationResult>((resolve, reject) => {
+      deferred.resolve = resolve;
+      deferred.reject = reject;
+    });
+
     Scheduler.addOnFlush(() => {
       asyncFunc()
-        .then(() => deferred.resolve({ pass: true, message: () => '' }))
-        .catch((err) => deferred.reject(err));
+        .then(() =>
+          deferred.resolve({
+            pass: true,
+            message: () =>
+              this.isNot
+                ? 'Expected to not satisfy function after flush, but it did'
+                : 'Expected to satisfy function after flush',
+          })
+        )
+        .catch((err) => {
+          if (this.isNot) {
+            deferred.resolve({
+              pass: false,
+              message: () => 'Expected to not satisfy function after flush',
+            });
+          } else {
+            deferred.reject(err);
+          }
+        });
 
       sub?.unsubscribe();
     });
 
-    return deferred.promise;
+    return promise;
   },
 });
