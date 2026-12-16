@@ -1,10 +1,11 @@
-import { ExpectedObservable, ObservableWithSubscriptions } from './src/matchers';
-
 export * from './src/observables';
 export * from './src/helpers';
 export * from './src/marble-test';
-
 export { Scheduler } from './src/rxjs/scheduler';
+
+import './src/matchers';
+
+import type { ExpectedObservable, ObservableWithSubscriptions } from './src/matchers';
 export { ExpectedObservable, ObservableWithSubscriptions };
 
 declare module 'vitest' {

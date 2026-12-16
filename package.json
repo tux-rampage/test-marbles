@@ -1,11 +1,11 @@
 {
-  "name": "@tuxrampage/test-marbles",
+  "name": "@tuxrampage/vitest-marbles",
   "version": "2.0.0",
   "description": "Marble testing helpers library for RxJs with Vitest",
-  "main": "dist/umd/jest-marbles.js",
-  "module": "dist/lib/index.js",
-  "es2015": "dist/lib-esm/index.js",
-  "typings": "dist/typings/index.d.ts",
+  "exports": {
+    "import": "./dist/esm/index.mjs",
+    "require": "./dist/cjs/index.cjs"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/tux-rampage/test-marbles"
@@ -29,8 +29,8 @@
     "observable"
   ],
   "scripts": {
-    "cleanup": "shx rm -rf umd lib lib-esm lib-fesm typings coverage docs",
-    "build": "tsc && tsc --target es2017 --outDir dist/lib-esm",
+    "cleanup": "shx rm -rf dist coverage docs",
+    "build": "tsdown",
     "test": "vitest --run",
     "test:watch": "npm test -- --watch",
     "test:coverage": "npm test -- --coverage",
@@ -62,12 +62,14 @@
     "prettier": "^3.8.1",
     "rxjs": "^7.8.2",
     "shx": "^0.3.2",
+    "tsdown": "0.23.10",
     "typescript": "^5.9.3",
     "typescript-eslint": "8.57.1",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "rxjs": "^7.0.0"
+    "rxjs": "^7.0.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@vitest/expect": "5.1.2",

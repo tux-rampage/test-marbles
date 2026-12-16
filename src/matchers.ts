@@ -83,7 +83,7 @@ const createMessageBuilder =
   (name: string, context: MatcherState): MessageBuilder =>
   (result) => {
     const { utils, isNot } = context;
-    const prefix = utils.matcherHint(name, undefined, undefined, {isNot});
+    const prefix = utils.matcherHint(name, undefined, undefined, { isNot });
     const expected = utils.printExpected(result.expected);
     const received = utils.printReceived(result.actual);
 
